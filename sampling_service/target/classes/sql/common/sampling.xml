@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lge.common.sampling">
+	<select id="retrieveSampling" parameterType="hashmap" resultType="commonMap">
+		select 'sampling' as test
+		, #{test} as test2
+		from dual
+	</select>
+	
+	<select id="retrieveSamplingBigData" parameterType="hashmap" resultType="commonMap">
+		select  A.*, SS.*
+		from SOP_CUSTOMER A
+		cross join  sop_subsdr ss
+		where SS.SUBSDR_CODE  in ('ENUS','ENCI')
+	</select>
+	
+	<select id="retrieveSamplingTablaAll" parameterType="hashmap" resultType="commonMap">
+		select
+			*
+		from 
+			IF_APMS_TEST
+<!-- 		where -->
+<!-- 			table_schema='NLOPWD'; -->
+	</select>
+</mapper>
