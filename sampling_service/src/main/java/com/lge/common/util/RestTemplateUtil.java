@@ -217,24 +217,39 @@ public class RestTemplateUtil {
      * @throws NoSuchAlgorithmException
      * @throws KeyManagementException
      */
-    public static HttpComponentsClientHttpRequestFactory trustRequestFactory() throws KeyStoreException, NoSuchAlgorithmException, KeyManagementException{
-    	TrustStrategy acceptingTrustStrategy = (X509Certificate[] chain, String authType) -> true;
-    	
-    	SSLContext sslContext = org.apache.http.ssl.SSLContexts.custom()
-    			.loadTrustMaterial(null, acceptingTrustStrategy)
-    			.build();
-    	
-    	SSLConnectionSocketFactory csf = new SSLConnectionSocketFactory(sslContext);
-    	
-    	CloseableHttpClient httpClient = HttpClients.custom()
-    			.setSSLSocketFactory(csf)
-    			.build();
-    	
-    	HttpComponentsClientHttpRequestFactory requestFactory = new HttpComponentsClientHttpRequestFactory();
-    	requestFactory.setHttpClient(httpClient);
-    	
-    	return requestFactory;
-    }
+    @Bean
+    HttpClient httpClient() throws KeyManagementException, NoSuchAlgorithmException, KeyStoreException {
+		
+		TrustStrategy acceptingTrustStrategy = (cert, authType) -> true;
+		SSLContext sslContext = SSLContexts.custom().loadTrustMaterial(null, acceptingTrustStrategy).build();
+		
+		SSLConnectionSocketFactory sslsf = new SSLConnectionSocketFactory(sslContext, NoopHostnameVerifier.INSTANCE);
+		
+		Registry<ConnectionSocketFactory> socketFactoryRegistry = RegistryBuilder.<ConnectionSocketFactory>create()
+			.register("https", sslsf)
+			.register("http", new PlainConnectionSocketFactory()).build();
+		
+		PoolingHttpClientConnectionManager connectionManager = new PoolingHttpClientConnectionManager(socketFactoryRegistry);
+		
+		HttpClientBuilder httpClientBuilder = HttpClientBuilder.create();
+		httpClientBuilder.setConnectionManager(connectionManager);
+		return httpClientBuilder.build();
+		
+	}
+	
+	@Bean
+	HttpComponentsClientHttpRequestFactory factory(HttpClient httpClient) {
+		HttpComponentsClientHttpRequestFactory factory = new HttpComponentsClientHttpRequestFactory();
+		factory.setConnectTimeout(3000);
+		factory.setHttpClient(httpClient);
+		
+		return factory;
+	}
+
+	@Bean
+	RestTemplate restTemplate(HttpComponentsClientHttpRequestFactory factory) {
+		return new RestTemplate(factory);
+	}
     
     public void testRService() {
     	System.out.println("test1111111111111");
